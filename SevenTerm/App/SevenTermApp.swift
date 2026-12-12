@@ -73,6 +73,9 @@ struct SevenTermApp: App {
                 Button("Import from ~/.ssh/config…") { hosts.presentImport() }
                 Button("Import Hosts (Spreadsheet or Another App)…") { hosts.isSpreadsheetImportPresented = true }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
+                Divider()
+                Button("Export Hosts…") { backup.chooseAndExport() }
+                    .keyboardShortcut("e", modifiers: [.command, .shift])
                 Button("Restore from Backup…") { backup.chooseAndRestore() }
             }
             CommandGroup(replacing: .help) {

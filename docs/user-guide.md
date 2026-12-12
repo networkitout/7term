@@ -13,7 +13,7 @@ It uses the Mac's own OpenSSH (`/usr/bin/ssh`). Anything you've set up for ssh a
 - [Logging sessions](#logging-sessions)
 - [Finding text](#finding-text)
 - [Appearance](#appearance)
-- [Backup and restore](#backup-and-restore)
+- [Backup, export and restore](#backup-export-and-restore)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Troubleshooting](#troubleshooting)
 
@@ -266,7 +266,7 @@ In a terminal tab, press **⌘F** to search the screen and scrollback. ⌘G find
 
 You can also **import an iTerm2 colour scheme** (`.itermcolors`) in Settings ▸ Appearance, and choose any monospaced font there.
 
-## Backup and restore
+## Backup, export and restore
 
 7 Term can keep a copy of your hosts and settings in iCloud Drive, under `iCloud Drive/7 Term/`. Turn it on in **Settings ▸ Backup**.
 
@@ -278,6 +278,11 @@ You can also **import an iTerm2 colour scheme** (`.itermcolors`) in Settings ▸
 1. Choose **File ▸ Restore from Backup…** and pick `7term-backup.json` or one of the dated copies.
 2. 7 Term adds the hosts you don't already have and applies the saved theme and text size. Hosts already in 7 Term aren't changed.
 3. Hosts that used **Password in Keychain** need their passwords entered again.
+
+**To move hosts to another Mac without iCloud:**
+1. Choose **File ▸ Export Hosts…** (⇧⌘E), or **Export…** in Settings ▸ Backup, and save the file anywhere: a USB drive, AirDrop, email. It works even with iCloud backup turned off.
+2. On the other Mac, choose **File ▸ Restore from Backup…** and pick that file.
+3. The export holds the same things as a backup (hosts, folders, tags, key file paths, theme, font and text size), and never passwords, private keys or logs.
 
 ## What's New
 
@@ -295,6 +300,7 @@ After 7 Term updates itself, the first launch shows what changed in a short shee
 | ⌥⌘Return | Browse files on the selected host |
 | ⌘E / ⌘D / ⌘Delete | Edit / duplicate / delete the selected host |
 | ⇧⌘I | Import hosts from a spreadsheet or another app |
+| ⇧⌘E | Export hosts to a file |
 | ⌘W | Close tab (closes the window when no tabs are open) |
 | ⇧⌘] / ⇧⌘[ | Next / previous tab |
 | ⌥⌘S | Two tabs side by side, or back to one |

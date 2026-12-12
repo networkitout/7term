@@ -29,7 +29,7 @@ A small, native macOS SSH, SFTP and serial console client: a list of your hosts,
 - **Session logging** you switch on per tab or per host: the raw log, a readable copy, and a SHA-256 written as it records, so you can show a log hasn't been changed.
 - **Credentials your way:** your agent and ssh_config, a specific key file, or a password kept in the macOS Keychain and released only after Touch ID.
 - **Import** from Royal TSX, SecureCRT, PuTTY/KiTTY, MobaXterm, FileZilla, Ansible inventories, Tabby, or a spreadsheet. Passwords are never imported.
-- **iCloud backup** of hosts and settings (never passwords or keys), with restore on a new Mac.
+- **iCloud backup and export** of hosts and settings (never passwords or keys), with restore on a new Mac.
 - **Themes:** tactical red, 6 Bits green, Night Red for dark rooms, Dark, Light, or any iTerm2 colour scheme. ⌘+ / ⌘- resizes text in every tab at once.
 
 ## Documentation

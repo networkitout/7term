@@ -54,7 +54,7 @@ ul, ol { padding-left: 22px; } li { margin: 3px 0; }
 <li><a href="#logging-sessions">Logging sessions</a></li>
 <li><a href="#finding-text">Finding text</a></li>
 <li><a href="#appearance">Appearance</a></li>
-<li><a href="#backup-and-restore">Backup and restore</a></li>
+<li><a href="#backup-export-and-restore">Backup, export and restore</a></li>
 <li><a href="#keyboard-shortcuts">Keyboard shortcuts</a></li>
 <li><a href="#troubleshooting">Troubleshooting</a></li>
 </ul></nav><main><p>7 Term is a small Mac app for connecting to the machines you manage: a list of saved hosts, one click to open a terminal or a file browser, tabs, and logging you switch on when you need a record.</p>
@@ -388,7 +388,7 @@ New Folder, Rename, Copy Path, Show in Finder (this Mac), Delete. Deleting on th
 </tbody>
 </table>
 <p>You can also <strong>import an iTerm2 colour scheme</strong> (<code>.itermcolors</code>) in Settings ▸ Appearance, and choose any monospaced font there.</p>
-<h2 id="backup-and-restore">Backup and restore</h2>
+<h2 id="backup-export-and-restore">Backup, export and restore</h2>
 <p>7 Term can keep a copy of your hosts and settings in iCloud Drive, under <code>iCloud Drive/7 Term/</code>. Turn it on in <strong>Settings ▸ Backup</strong>.</p>
 <ul>
 <li>It saves a couple of seconds after any change, and keeps a dated copy per day for 30 days in <code>History/</code>.</li>
@@ -400,6 +400,12 @@ New Folder, Rename, Copy Path, Show in Finder (this Mac), Delete. Deleting on th
 <li>Choose <strong>File ▸ Restore from Backup…</strong> and pick <code>7term-backup.json</code> or one of the dated copies.</li>
 <li>7 Term adds the hosts you don't already have and applies the saved theme and text size. Hosts already in 7 Term aren't changed.</li>
 <li>Hosts that used <strong>Password in Keychain</strong> need their passwords entered again.</li>
+</ol>
+<p><strong>To move hosts to another Mac without iCloud:</strong></p>
+<ol>
+<li>Choose <strong>File ▸ Export Hosts…</strong> (⇧⌘E), or <strong>Export…</strong> in Settings ▸ Backup, and save the file anywhere: a USB drive, AirDrop, email. It works even with iCloud backup turned off.</li>
+<li>On the other Mac, choose <strong>File ▸ Restore from Backup…</strong> and pick that file.</li>
+<li>The export holds the same things as a backup (hosts, folders, tags, key file paths, theme, font and text size), and never passwords, private keys or logs.</li>
 </ol>
 <h2 id="whats-new">What's New</h2>
 <p>After 7 Term updates itself, the first launch shows what changed in a short sheet. If you skipped versions, it lists each one. <strong>Help ▸ What's New</strong> shows the notes again any time.</p>
@@ -443,6 +449,10 @@ New Folder, Rename, Copy Path, Show in Finder (this Mac), Delete. Deleting on th
 <tr>
 <td>⇧⌘I</td>
 <td>Import hosts from a spreadsheet or another app</td>
+</tr>
+<tr>
+<td>⇧⌘E</td>
+<td>Export hosts to a file</td>
 </tr>
 <tr>
 <td>⌘W</td>

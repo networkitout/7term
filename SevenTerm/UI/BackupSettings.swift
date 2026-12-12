@@ -21,6 +21,7 @@ struct BackupSettings: View {
                         .disabled(!backup.isICloudDriveAvailable)
                     Button("Show in Finder") { backup.showInFinder() }
                     Spacer()
+                    Button("Export…") { backup.chooseAndExport() }
                     Button("Restore…") { backup.chooseAndRestore() }
                 }
             } footer: {

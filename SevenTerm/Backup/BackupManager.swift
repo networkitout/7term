@@ -69,7 +69,19 @@ final class BackupManager {
             lastError = "iCloud Drive is turned off on this Mac."
             return
         }
-        let snapshot = BackupSnapshot(
+        let snapshot = makeSnapshot()
+        do {
+            try BackupStore(folder: folder).write(snapshot)
+            lastBackup = snapshot.exportedAt
+            UserDefaults.standard.set(snapshot.exportedAt, forKey: Keys.lastBackup)
+            lastError = nil
+        } catch {
+            lastError = "Backup failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func makeSnapshot() -> BackupSnapshot {
+        BackupSnapshot(
             appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?",
             hosts: hosts.entries,
             folders: hosts.folders,
@@ -80,13 +92,40 @@ final class BackupManager {
             ),
             importedPalettes: appearance.importedPalettes
         )
+    }
+
+    /// File ▸ Export Hosts…: writes the same snapshot as a backup to a file
+    /// the user chooses, for moving hosts to a Mac without the same iCloud
+    /// account. File ▸ Restore from Backup… reads it back. Works with
+    /// iCloud Drive off.
+    func chooseAndExport() {
+        guard !hosts.entries.isEmpty else {
+            alert("No hosts to export", "Add or import some hosts first.")
+            return
+        }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.canCreateDirectories = true
+        panel.nameFieldStringValue = "7 Term Hosts \(Date().formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())).json"
+        panel.message = "Passwords, private keys and logs aren't included. Open this file on another Mac with File ▸ Restore from Backup…"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        let snapshot = makeSnapshot()
         do {
-            try BackupStore(folder: folder).write(snapshot)
-            lastBackup = snapshot.exportedAt
-            UserDefaults.standard.set(snapshot.exportedAt, forKey: Keys.lastBackup)
-            lastError = nil
+            try snapshot.encoded().write(to: url, options: .atomic)
         } catch {
-            lastError = "Backup failed: \(error.localizedDescription)"
+            alert("Export failed", error.localizedDescription)
+            return
+        }
+
+        let count = snapshot.hosts.count
+        let done = NSAlert()
+        done.messageText = count == 1 ? "Exported 1 host" : "Exported \(count) hosts"
+        done.informativeText = "On the other Mac, choose File ▸ Restore from Backup… and pick \(url.lastPathComponent). Hosts that use Password in Keychain need their passwords entered again."
+        done.addButton(withTitle: "OK")
+        done.addButton(withTitle: "Show in Finder")
+        if done.runModal() == .alertSecondButtonReturn {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
         }
     }
 
@@ -99,7 +138,7 @@ final class BackupManager {
         }
     }
 
-    /// File ▸ Restore from Backup…: pick a backup, confirm, then add the hosts
+    /// File ▸ Restore from Backup…: pick a backup or export, confirm, then add the hosts
     /// that are missing and apply the saved settings. Nothing already in
     /// 7 Term is overwritten.
     func chooseAndRestore() {
@@ -107,7 +146,7 @@ final class BackupManager {
         panel.directoryURL = isICloudDriveAvailable ? folder : nil
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a 7 Term backup (7term-backup.json, or a dated copy in History)."
+        panel.message = "Choose a 7 Term export or backup (7term-backup.json, or a dated copy in History)."
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
         let snapshot: BackupSnapshot
