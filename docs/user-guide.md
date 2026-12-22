@@ -108,7 +108,7 @@ You get the same preview as a spreadsheet import, with the same checks and the s
 - **Browse files:** hover and click **SFTP**, or press ⌥⌘Return. See [Copying files](#copying-files).
 - **Any host, without saving it:** ⌘T for **Quick Connect**. Type `host`, `user@host` or `user@host:port`. Aliases from ssh_config work too. Click **Connect** for a terminal or **SFTP** for the file browser.
 
-Each connection opens in a tab. ⇧⌘] and ⇧⌘[ move between tabs, and ⌘W closes the current one.
+Each connection opens in a tab. ⇧⌘] and ⇧⌘[ move between tabs, and ⌘W closes the current one. To put tabs in a different order, drag a tab left or right; the others make room as it passes.
 
 The dot on a tab is green while connected and grey after the session ends. When a session ends, press ⇧⌘R, or right-click its tab and choose **Reconnect**, to reconnect in the same tab. If nothing answers, 7 Term gives up after 15 seconds and says so, rather than waiting in silence.
 
