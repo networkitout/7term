@@ -223,27 +223,15 @@ final class SessionStore {
         selected?.restart()
     }
 
-    /// A tab dragged over another: it takes that tab's place, and the tabs
-    /// between shift over. The layout holds ids, so what shows doesn't change.
-    func move(_ id: TerminalSession.ID, to target: TerminalSession.ID) {
-        guard id != target,
-              let from = sessions.firstIndex(where: { $0.id == id }),
-              let to = sessions.firstIndex(where: { $0.id == target }) else { return }
-        let session = sessions.remove(at: from)
-        sessions.insert(session, at: to)
-    }
-
-    /// A tab dragged past the last one.
-    func moveToEnd(_ id: TerminalSession.ID) {
-        guard let from = sessions.firstIndex(where: { $0.id == id }), from != sessions.count - 1 else { return }
-        sessions.append(sessions.remove(at: from))
-    }
-
-    /// Swaps a tab with its neighbour: VoiceOver's Move Left / Move Right.
-    func move(_ session: TerminalSession, by offset: Int) {
-        guard let index = sessions.firstIndex(where: { $0.id == session.id }),
-              sessions.indices.contains(index + offset) else { return }
-        sessions.swapAt(index, index + offset)
+    /// Moves a tab to another place in the tab bar: a drag, or VoiceOver's
+    /// Move Left / Move Right. The layout holds ids, so what shows doesn't
+    /// change.
+    func move(_ id: TerminalSession.ID, to index: Int) {
+        guard let from = sessions.firstIndex(where: { $0.id == id }),
+              from != index, sessions.indices.contains(index) else { return }
+        var reordered = sessions
+        reordered.insert(reordered.remove(at: from), at: index)
+        sessions = reordered
     }
 
     func selectNext() { step(by: 1) }

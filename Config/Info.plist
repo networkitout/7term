@@ -13,20 +13,5 @@
 	<false/>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Laremy Padilla. MIT License.</string>
-	<!-- A tab being dragged to a new place in the tab bar. Private, so a
-	     terminal or Finder never accepts it as text or a file. -->
-	<key>UTExportedTypeDeclarations</key>
-	<array>
-		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>com.networkitout.seventerm.tab</string>
-			<key>UTTypeDescription</key>
-			<string>7 Term Tab</string>
-			<key>UTTypeConformsTo</key>
-			<array>
-				<string>public.data</string>
-			</array>
-		</dict>
-	</array>
 </dict>
 </plist>
