@@ -294,6 +294,26 @@ final class HostDirectory {
         }
     }
 
+    /// A host dropped between hosts: it goes just above `nextID`, or below
+    /// them all when that's nil. Folders stay sorted by name, so one dropped
+    /// there only moves into the folder.
+    func place(itemID: String, inFolder folderID: String?, before nextID: String?) {
+        if folder(id: itemID) != nil {
+            move(itemID: itemID, toFolder: folderID)
+        } else {
+            perform("move the host") { try $0.placeHost(id: itemID, inFolder: folderID, before: nextID) }
+        }
+    }
+
+    /// Whether the user has put the hosts directly in a folder in an order.
+    func hasOwnOrder(inFolder folderID: String?) -> Bool {
+        entries.contains { $0.host.folderId == folderID && $0.host.sortOrder != 0 }
+    }
+
+    func sortByName(inFolder folderID: String?) {
+        perform("sort the hosts") { try $0.sortHostsByName(inFolder: folderID) }
+    }
+
     func copyHostname(_ entry: HostEntry) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(entry.host.hostname, forType: .string)

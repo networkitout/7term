@@ -24,7 +24,8 @@ public enum HostTreeNode: Hashable, Sendable, Identifiable {
 
 /// Turns folders and host entries into the sidebar tree.
 public enum HostTree {
-    /// Everything, folders first then hosts at each level.
+    /// Everything, folders first then hosts at each level. Folders go by
+    /// name; hosts in the user's order, or by name where there isn't one.
     public static func build(folders: [HostFolder], entries: [HostEntry]) -> [HostTreeNode] {
         let parents = effectiveParents(folders)
         let folderIds = Set(folders.map(\.id))
@@ -41,7 +42,7 @@ public enum HostTree {
                 .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
                 .map { HostTreeNode.folder($0, children: nodes(under: $0.id)) }
             let hostNodes = (hostsByFolder[parent] ?? [])
-                .sorted { $0.host.name.localizedCaseInsensitiveCompare($1.host.name) == .orderedAscending }
+                .sorted { SavedHost.precedes($0.host, $1.host) }
                 .map { HostTreeNode.host($0) }
             return folderNodes + hostNodes
         }

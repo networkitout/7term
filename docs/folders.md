@@ -18,7 +18,7 @@ The sidebar is one flat list sorted by name, and tags are the only grouping. Tha
 ## Non-goals
 
 - Settings inherited from a folder (user, key, logging). A folder is a place, nothing more.
-- Manual ordering. Everything stays sorted by name.
+- Manual ordering of folders; they stay sorted by name. (Hosts can be dragged into an order of their own since 1.9.0.)
 - Replacing tags. Tags stay as they are, for labels that cut across folders.
 
 ## Anti-goals
@@ -32,7 +32,7 @@ Every item below is a proposal made on the user's instruction to "just propose s
 
 **Model.** A host is in exactly one folder, or at the top level. Folders nest to any depth. Folder names are unique among siblings, ignoring case, 1 to 60 characters, and may not contain `/`.
 
-**Sidebar.** At each level: folders first, by name, then hosts, by name.
+**Sidebar.** At each level: folders first, by name, then hosts, by name until the user drags them into another order (`host.sortOrder`: 1 and up in the user's order, 0 for hosts not placed, which follow by name).
 
 ```
 ▾ Home lab

@@ -4,7 +4,8 @@ import SevenTermCore
 /// Saved hosts in their folders, with type-to-filter and a tag filter.
 /// Double-click or Return opens ssh on a host and opens or closes a folder;
 /// the row's SFTP button opens the file browser, and the right-click and
-/// Host menus also offer the sftp prompt. Rows drag onto folders to move.
+/// Host menus also offer the sftp prompt. Hosts drag to another place in the
+/// list, and hosts and folders drag onto folders.
 struct HostSidebar: View {
     @Environment(\.chrome) private var chrome
     @Environment(HostDirectory.self) private var hosts
@@ -30,7 +31,7 @@ struct HostSidebar: View {
                         .tag(LocalTerminal.sidebarID)
                 }
             }
-            HostTreeRows(nodes: hosts.tree)
+            HostTreeRows(folderID: nil, nodes: hosts.tree)
         }
         .scrollContentBackground(.hidden)
         .background(chrome.panel)
@@ -57,6 +58,7 @@ struct HostSidebar: View {
                 Divider()
                 Button("Rename…") { hosts.folderNameRequest = .rename(folder) }
                 moveMenu(itemID: folder.id)
+                sortByNameButton(folderID: folder.id)
                 Divider()
                 Button("Delete…", role: .destructive) { hosts.pendingFolderDelete = folder }
             } else if let entry = itemIDs.first.flatMap(hosts.entry(id:)) {
@@ -82,6 +84,8 @@ struct HostSidebar: View {
             } else {
                 Button("New Host…") { hosts.editor = .new(folderID: hosts.folderForNewItems) }
                 Button("New Folder…") { hosts.folderNameRequest = .new(parentId: hosts.folderForNewItems) }
+                Divider()
+                sortByNameButton(folderID: nil)
             }
         } primaryAction: { itemIDs in
             guard let id = itemIDs.first else { return }
@@ -188,6 +192,13 @@ struct HostSidebar: View {
         }
     }
 
+    /// Puts the hosts directly in a folder (nil: the top level) back in
+    /// order of name, after they've been dragged into another order.
+    private func sortByNameButton(folderID: String?) -> some View {
+        Button("Sort by Name") { withAnimation { hosts.sortByName(inFolder: folderID) } }
+            .disabled(!hosts.hasOwnOrder(inFolder: folderID))
+    }
+
     /// Move to ▸ Top Level, then every folder indented by depth. A folder
     /// can't go into itself or its own subfolders, so those are left out.
     private func moveMenu(itemID: String) -> some View {
@@ -269,39 +280,48 @@ private enum SidebarDrag {
     }
 }
 
-/// One level of the tree; folders recurse into their children.
+/// One level of the tree: its folders, which recurse, then its hosts.
 private struct HostTreeRows: View {
     @Environment(HostDirectory.self) private var hosts
     @Environment(SessionStore.self) private var sessions
+    /// The folder these rows are in; nil for the top level.
+    let folderID: String?
     let nodes: [HostTreeNode]
 
     var body: some View {
-        ForEach(nodes) { node in
-            switch node {
-            case .folder(let folder, let children):
+        ForEach(nodes.filter { $0.children != nil }) { node in
+            if case .folder(let folder, let children) = node {
                 DisclosureGroup(isExpanded: expansion(of: folder.id)) {
-                    HostTreeRows(nodes: children)
+                    HostTreeRows(folderID: folder.id, nodes: children)
                 } label: {
                     FolderRow(folder: folder)
                 }
-            case .host(let entry):
-                HostRow(
-                    entry: entry,
-                    connect: { sessions.open(entry, kind: .ssh) },
-                    openSFTP: { sessions.open(entry, kind: .files) },
-                    edit: { hosts.editor = .edit(entry) }
-                )
-                .draggable(SidebarDrag.payload(for: entry.id))
-                // Dropping on a host means "next to it": into its folder.
-                .dropDestination(for: String.self) { payloads, _ in
-                    let itemIDs = SidebarDrag.itemIDs(in: payloads)
-                    for id in itemIDs where id != entry.id {
-                        hosts.move(itemID: id, toFolder: entry.host.folderId)
-                    }
-                    return !itemIDs.isEmpty
+            }
+        }
+        ForEach(entries) { entry in
+            HostRow(
+                entry: entry,
+                connect: { sessions.open(entry, kind: .ssh) },
+                openSFTP: { sessions.open(entry, kind: .files) },
+                edit: { hosts.editor = .edit(entry) }
+            )
+            .draggable(SidebarDrag.payload(for: entry.id))
+        }
+        // Between hosts, not on them: the list draws a line where the host
+        // will go.
+        .dropDestination(for: String.self) { payloads, index in
+            let entries = self.entries
+            let next = entries.indices.contains(index) ? entries[index].id : nil
+            withAnimation {
+                for id in SidebarDrag.itemIDs(in: payloads) {
+                    hosts.place(itemID: id, inFolder: folderID, before: next)
                 }
             }
         }
+    }
+
+    private var entries: [HostEntry] {
+        nodes.compactMap { if case .host(let entry) = $0 { entry } else { nil } }
     }
 
     /// Stored on the directory, so it survives relaunch. While filtering

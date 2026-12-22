@@ -58,9 +58,40 @@ extension HostLibrary {
         try database.write { db in
             try Self.requireFolder(folderId, in: db)
             guard var host = try SavedHost.fetchOne(db, key: id) else { return }
-            host.folderId = folderId
+            Self.setFolder(folderId, of: &host)
             host.updatedAt = now
             try host.update(db)
+        }
+    }
+
+    /// Puts a host in a folder, just above another host there, or below them
+    /// all when `nextId` is nil or isn't in that folder. The folder keeps the
+    /// order it has now, and from here on it's the user's own.
+    public func placeHost(id: String, inFolder folderId: String?, before nextId: String?, now: Date = Date()) throws {
+        guard id != nextId else { return }
+        try database.write { db in
+            try Self.requireFolder(folderId, in: db)
+            guard var moved = try SavedHost.fetchOne(db, key: id) else { return }
+            if moved.folderId != folderId {
+                moved.folderId = folderId
+                moved.updatedAt = now
+            }
+            var hosts = try SavedHost
+                .filter(Column("folderId") == folderId && Column("id") != id)
+                .fetchAll(db)
+                .sorted(by: SavedHost.precedes)
+            hosts.insert(moved, at: hosts.firstIndex { $0.id == nextId } ?? hosts.count)
+            for (index, var host) in hosts.enumerated() {
+                host.sortOrder = index + 1
+                try host.update(db)
+            }
+        }
+    }
+
+    /// Forgets the user's order for the hosts directly in a folder.
+    public func sortHostsByName(inFolder folderId: String?) throws {
+        try database.write { db in
+            _ = try SavedHost.filter(Column("folderId") == folderId).updateAll(db, Column("sortOrder").set(to: 0))
         }
     }
 
@@ -84,7 +115,7 @@ extension HostLibrary {
                 child.updatedAt = now
                 try child.update(db)
             }
-            try db.execute(sql: "UPDATE host SET folderId = ? WHERE folderId = ?", arguments: [destination, id])
+            try db.execute(sql: "UPDATE host SET folderId = ?, sortOrder = 0 WHERE folderId = ?", arguments: [destination, id])
             _ = try HostFolder.deleteOne(db, key: id)
         }
     }
