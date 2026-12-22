@@ -150,7 +150,7 @@ public final class HostLibrary: Sendable {
             host.identityFile = draft.authMethod == .keyFile ? target.identityFile : nil
             host.kind = .ssh
             host.serial = nil
-            host.folderId = try Self.existingFolderId(draft.folderId, in: db)
+            Self.setFolder(try Self.existingFolderId(draft.folderId, in: db), of: &host)
             try host.save(db)
 
             try Self.replaceTags(of: host.id, with: tagNames, in: db)
@@ -180,7 +180,7 @@ public final class HostLibrary: Sendable {
             host.identityFile = nil
             host.kind = .serial
             host.serial = draft.serial
-            host.folderId = try Self.existingFolderId(draft.folderId, in: db)
+            Self.setFolder(try Self.existingFolderId(draft.folderId, in: db), of: &host)
             try host.save(db)
             try Self.replaceTags(of: host.id, with: tagNames, in: db)
             try Self.deleteUnusedTags(in: db)
@@ -287,6 +287,13 @@ public final class HostLibrary: Sendable {
 
         for backup in backups { _ = try resolve(backup.id) }
         return map
+    }
+
+    /// Puts a host in a folder. In a folder new to it, it has no place yet.
+    static func setFolder(_ folderId: String?, of host: inout SavedHost) {
+        guard host.folderId != folderId else { return }
+        host.folderId = folderId
+        host.sortOrder = 0
     }
 
     /// The id when it names a folder, otherwise nil (top level).

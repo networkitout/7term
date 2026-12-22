@@ -19,6 +19,9 @@ public struct BackupSnapshot: Codable, Equatable, Sendable {
         public var serial: SerialHostDetails?
         /// The folder the host was in; missing in format 1 backups.
         public var folderId: String?
+        /// Its place in the user's own order; missing when it has none, and
+        /// in backups from before hosts could be reordered.
+        public var sortOrder: Int?
         public var createdAt: Date
         public var updatedAt: Date
 
@@ -35,6 +38,7 @@ public struct BackupSnapshot: Codable, Equatable, Sendable {
             kind = entry.host.kind
             serial = entry.host.serial
             folderId = entry.host.folderId
+            sortOrder = entry.host.sortOrder == 0 ? nil : entry.host.sortOrder
             createdAt = entry.host.createdAt
             updatedAt = entry.host.updatedAt
         }
@@ -42,7 +46,7 @@ public struct BackupSnapshot: Codable, Equatable, Sendable {
         var savedHost: SavedHost {
             SavedHost(
                 id: id, name: name, hostname: hostname, port: port, username: username,
-                logByDefault: logByDefault, authMethod: authMethod, identityFile: identityFile,
+                sortOrder: sortOrder ?? 0, logByDefault: logByDefault, authMethod: authMethod, identityFile: identityFile,
                 kind: kind ?? .ssh, serial: serial, folderId: folderId,
                 createdAt: createdAt, updatedAt: updatedAt
             )

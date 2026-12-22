@@ -2,17 +2,20 @@ import SwiftUI
 import SevenTermCore
 import UniformTypeIdentifiers
 
-extension UTType {
-    /// A tab dragged within the tab bar. Declared in Info.plist; nothing
-    /// outside 7 Term accepts it, so a dragged tab is never typed anywhere.
-    static let sevenTermTab = UTType(exportedAs: "com.networkitout.seventerm.tab")
-}
-
 struct TabStrip: View {
     @Environment(\.chrome) private var chrome
     @Environment(SessionStore.self) private var store
-    /// The tab being dragged to a new place, while the drag lasts.
-    @State private var draggingID: TerminalSession.ID?
+    /// The tab being dragged to a new place, and how far the pointer has
+    /// moved it. The store's order changes once, when the drag ends.
+    @State private var drag: (id: TerminalSession.ID, translation: CGFloat)?
+    /// The tab sliding into its slot after a drag; it stays on top until then.
+    @State private var settlingID: TerminalSession.ID?
+    @State private var widths: [TerminalSession.ID: CGFloat] = [:]
+
+    private static let spacing: CGFloat = 2
+    /// For tabs making room and for the drop: the same curve, so a tab whose
+    /// slot and offset both change on the drop stays where it is.
+    private static let slide = Animation.easeOut(duration: 0.18)
 
     var body: some View {
         HStack(spacing: 0) {
@@ -26,9 +29,13 @@ struct TabStrip: View {
     }
 
     private var tabs: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 2) {
-                ForEach(store.sessions) { session in
+        let reorder = self.reorder
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Self.spacing) {
+                ForEach(Array(store.sessions.enumerated()), id: \.element.id) { index, session in
+                    let isDragged = drag?.id == session.id
+                    let isRaised = isDragged || settlingID == session.id
+                    let offset = reorder?.offset(at: index) ?? 0
                     TabButton(
                         session: session,
                         isSelected: session.id == store.selectedID,
@@ -38,12 +45,26 @@ struct TabStrip: View {
                         showBeside: { store.showBeside(session) },
                         close: { store.close(session) },
                         focusTerminal: focusSelectedTerminal,
-                        draggingID: $draggingID,
-                        moveHere: { store.move($0, to: session.id) },
-                        canMoveLeft: session.id != store.sessions.first?.id,
-                        canMoveRight: session.id != store.sessions.last?.id,
-                        move: { store.move(session, by: $0) }
+                        dragged: { dragged(session, by: $0) },
+                        dropped: drop,
+                        dragCancelled: { withAnimation(Self.slide) { drag = nil } },
+                        canMoveLeft: index > 0,
+                        canMoveRight: index < store.sessions.count - 1,
+                        move: { store.move(session.id, to: index + $0) }
                     )
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widths[session.id] = $0 }
+                    // Tabs are see-through; the one passing over others isn't.
+                    .background {
+                        if isRaised {
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(chrome.panel)
+                                .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
+                        }
+                    }
+                    .offset(x: offset)
+                    // The dragged tab keeps up with the pointer; the others slide.
+                    .animation(isDragged ? nil : Self.slide, value: offset)
+                    .zIndex(isRaised ? 1 : 0)
                 }
                 Button {
                     store.isQuickConnectPresented = true
@@ -53,19 +74,35 @@ struct TabStrip: View {
                 .buttonStyle(.borderless)
                 .help("New connection (⌘T)")
                 .padding(.horizontal, 8)
-                // A tab dragged onto the + goes to the end.
-                .onDrop(of: [.sevenTermTab], delegate: EndDropDelegate(draggingID: $draggingID) {
-                    store.moveToEnd($0)
-                })
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
-            // Past the last tab or in a gap: a dragged tab moves to the end
-            // (or stays where the tabs put it), rather than flying back.
-            .onDrop(of: [.sevenTermTab], isTargeted: nil) { _ in
-                draggingID = nil
-                return true
-            }
+        }
+    }
+
+    /// Where the dragged tab would land and how the others make room.
+    private var reorder: TabReorder? {
+        guard let drag, let from = store.sessions.firstIndex(where: { $0.id == drag.id }) else { return nil }
+        return TabReorder(
+            widths: store.sessions.map { widths[$0.id] ?? 0 },
+            spacing: Self.spacing, from: from, translation: drag.translation
+        )
+    }
+
+    private func dragged(_ session: TerminalSession, by translation: CGFloat) {
+        drag = (session.id, translation)
+    }
+
+    /// The drag ended: the tab slides into the slot the others left open.
+    private func drop() {
+        guard let drag else { return }
+        let destination = reorder?.destination
+        settlingID = drag.id
+        withAnimation(Self.slide) {
+            if let destination { store.move(drag.id, to: destination) }
+            self.drag = nil
+        } completion: {
+            if settlingID == drag.id { settlingID = nil }
         }
     }
 
@@ -124,12 +161,15 @@ private struct TabButton: View {
     let showBeside: () -> Void
     let close: () -> Void
     let focusTerminal: () -> Void
-    @Binding var draggingID: TerminalSession.ID?
-    /// Puts the dragged tab where this one is.
-    let moveHere: (TerminalSession.ID) -> Void
+    /// The tab is being dragged, this far from where the drag began.
+    let dragged: (CGFloat) -> Void
+    let dropped: () -> Void
+    /// The drag was cut short (the window went away, say) rather than let go.
+    let dragCancelled: () -> Void
     let canMoveLeft: Bool
     let canMoveRight: Bool
     let move: (Int) -> Void
+    @GestureState private var isDragging = false
     @State private var isHovering = false
     @State private var isRenaming = false
     /// A drag is over this tab. Held for half a second, the tab opens, so a
@@ -193,26 +233,24 @@ private struct TabButton: View {
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: select)
-        // Drag a tab to move it: the others make room as it passes.
-        .onDrag {
-            draggingID = session.id
-            return NSItemProvider(
-                item: session.id.uuidString as NSString,
-                typeIdentifier: UTType.sevenTermTab.identifier
-            )
-        }
-        // Dropping a file or text on the title types into the tab, by the
-        // same rules as a drop on its terminal; hovering opens it. A dragged
-        // tab moves here instead, and never opens it.
-        .onDrop(
-            of: [.sevenTermTab, .fileURL, .plainText],
-            delegate: TabDropDelegate(
-                session: session,
-                draggingID: $draggingID,
-                isDropTargeted: $isDropTargeted,
-                moveHere: moveHere
-            )
+        // Drag a tab to move it. Measured against the window, not the tab,
+        // because the tab moves with the pointer.
+        .gesture(
+            DragGesture(minimumDistance: 5, coordinateSpace: .global)
+                .updating($isDragging) { _, isDragging, _ in isDragging = true }
+                .onChanged { dragged($0.translation.width) }
+                .onEnded { _ in dropped() }
         )
+        .onChange(of: isDragging) { _, dragging in
+            // Does nothing after a drop, which has already ended the drag.
+            if !dragging { dragCancelled() }
+        }
+        // Dropping on the title types into the tab, by the same rules as a
+        // drop on its terminal; hovering opens it.
+        .onDrop(of: [.fileURL, .plainText], isTargeted: $isDropTargeted) { providers in
+            session.acceptTitleDrop(providers)
+            return true
+        }
         .task(id: isDropTargeted) {
             guard isDropTargeted, !isSelected else { return }
             try? await Task.sleep(for: .milliseconds(500))
@@ -297,66 +335,6 @@ private struct TabButton: View {
         case .ended: "ended"
         case .failed: "failed to start"
         }
-    }
-}
-
-/// A tab's drop handling: a dragged tab moves to this one's place as soon as
-/// it arrives; files and text outline the tab and type into it on drop.
-private struct TabDropDelegate: DropDelegate {
-    let session: TerminalSession
-    @Binding var draggingID: TerminalSession.ID?
-    @Binding var isDropTargeted: Bool
-    let moveHere: (TerminalSession.ID) -> Void
-
-    private func isTabDrag(_ info: DropInfo) -> Bool {
-        info.hasItemsConforming(to: [.sevenTermTab])
-    }
-
-    func dropEntered(info: DropInfo) {
-        if isTabDrag(info) {
-            guard let draggingID, draggingID != session.id else { return }
-            withAnimation(.easeInOut(duration: 0.15)) { moveHere(draggingID) }
-        } else {
-            isDropTargeted = true
-        }
-    }
-
-    func dropExited(info: DropInfo) {
-        isDropTargeted = false
-    }
-
-    func dropUpdated(info: DropInfo) -> DropProposal? {
-        DropProposal(operation: isTabDrag(info) ? .move : .copy)
-    }
-
-    func performDrop(info: DropInfo) -> Bool {
-        isDropTargeted = false
-        if isTabDrag(info) {
-            draggingID = nil
-            return true
-        }
-        session.acceptTitleDrop(info.itemProviders(for: [.fileURL, .plainText]))
-        return true
-    }
-}
-
-/// The + after the last tab: a dragged tab arriving here moves to the end.
-private struct EndDropDelegate: DropDelegate {
-    @Binding var draggingID: TerminalSession.ID?
-    let moveToEnd: (TerminalSession.ID) -> Void
-
-    func dropEntered(info: DropInfo) {
-        guard let draggingID else { return }
-        withAnimation(.easeInOut(duration: 0.15)) { moveToEnd(draggingID) }
-    }
-
-    func dropUpdated(info: DropInfo) -> DropProposal? {
-        DropProposal(operation: .move)
-    }
-
-    func performDrop(info: DropInfo) -> Bool {
-        draggingID = nil
-        return true
     }
 }
 

@@ -44,6 +44,8 @@ public struct SavedHost: Codable, Hashable, Sendable, Identifiable {
     public var hostname: String
     public var port: Int?
     public var username: String?
+    /// Its place among the hosts of its folder, from 1, once the user has
+    /// put them in an order; 0 for a host that hasn't been placed.
     public var sortOrder: Int
     /// Start logging as soon as a session to this host opens.
     public var logByDefault: Bool
@@ -115,6 +117,19 @@ struct HostTagRecord: Codable, Hashable, Sendable, FetchableRecord, PersistableR
     static let databaseTableName = "hostTag"
     var hostId: String
     var tagId: String
+}
+
+extension SavedHost {
+    /// The sidebar's order within a folder: the user's own order first, then
+    /// hosts that haven't been placed, by name.
+    static func precedes(_ a: SavedHost, _ b: SavedHost) -> Bool {
+        if a.sortOrder != b.sortOrder {
+            if a.sortOrder == 0 { return false }
+            if b.sortOrder == 0 { return true }
+            return a.sortOrder < b.sortOrder
+        }
+        return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
+    }
 }
 
 /// A saved host with its tag names, sorted.

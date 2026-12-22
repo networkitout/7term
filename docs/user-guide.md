@@ -55,12 +55,13 @@ The line under the left column shows the exact ssh command 7 Term will run. **Te
 
 ### Folders
 
-Folders group hosts by site, customer or lab. A host is in one folder, or at the top level. Folders can hold other folders. Each level lists folders first, then hosts, both by name. Tags stay as they are, for labels that cut across folders.
+Folders group hosts by site, customer or lab. A host is in one folder, or at the top level. Folders can hold other folders. Each level lists folders first, then hosts, both by name until you drag hosts into an order of your own. Tags stay as they are, for labels that cut across folders.
 
 - **Create:** right-click a folder ▸ **New Folder…** to make one inside it. **Host ▸ New Folder…** (⇧⌘N), or right-clicking the empty area of the list ▸ **New Folder…**, makes it inside the selected folder, or beside the selected host. Folder names are 1 to 60 characters, can't contain `/`, and must differ from their neighbours, ignoring case.
 - **Rename:** right-click a folder ▸ **Rename…**.
 - **Open and close:** click the arrow beside a folder. 7 Term remembers which folders are open on this Mac only. They aren't part of a backup.
-- **Move:** drag a host or folder onto a folder, or onto a host to put it in that host's folder. Drop it on the empty area of the list for the top level. Or right-click ▸ **Move to**, or use the **Folder** menu in the host form. A folder can't go into itself or anything inside it.
+- **Reorder:** drag a host up or down. A line shows where it will go, in its own folder or another. New hosts go below the ones you've placed. To go back to order of name, right-click the folder ▸ **Sort by Name** (or the empty area of the list, for the top level). Your order is part of a backup. Folders always stay in order of name.
+- **Move:** drag a host or folder onto a folder. For the top level, or without dragging, right-click ▸ **Move to**, or use the **Folder** menu in the host form. A folder can't go into itself or anything inside it.
 - **New host:** from a folder's right-click menu, **New Host…** starts in that folder. Elsewhere it starts in the selected folder, or beside the selected host. **Duplicate** keeps the copy in the same folder.
 - **Delete:** right-click a folder ▸ **Delete…**, or select it and press Delete. The folder goes, and its hosts and folders move up one level. Nothing else is removed.
 - **Open All:** right-click a folder ▸ **Open All**, or **Host ▸ Open All**. It opens one tab for every host in the folder and its subfolders, in the order the list shows them (SSH for hosts, the console for serial entries). More than 10 tabs asks first. With a filter or tag active, only the hosts shown are opened. Each tab behaves as if you opened it yourself, so per-host logging still starts and a stored password still asks for Touch ID.
